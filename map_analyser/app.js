@@ -239,6 +239,21 @@ function formatTimeSeconds(seconds) {
   return `${minutes}:${String(rest).padStart(2, "0")}`;
 }
 
+function resolveEffectiveOd(baseOd, odFlag) {
+  const base = Number(baseOd);
+  if (!Number.isFinite(base) || base < 0) {
+    if (odFlag == null) return null;
+    if (odFlag === "HR" || odFlag === "EZ") return null;
+    const numeric = Number(odFlag);
+    return Number.isFinite(numeric) ? numeric : null;
+  }
+  if (odFlag == null) return base;
+  if (odFlag === "HR") return 6.462 + (0.715 * base);
+  if (odFlag === "EZ") return -20.761 + (2.566 * base);
+  const numeric = Number(odFlag);
+  return Number.isFinite(numeric) ? numeric : base;
+}
+
 function setStatus(text, kind = "") {
   const el = $("status");
   el.textContent = text;
@@ -568,13 +583,17 @@ async function analyzeOne(osuText, options) {
     : 0;
 
   const summary = pipeline.parsedSummary || {};
+  const baseOd = Number(summary.od);
+  const effectiveOd = resolveEffectiveOd(baseOd, options.odFlag);
   const result = {
     estDiff: estDiff == null ? "Unknown" : String(estDiff),
     numericDifficulty: Number.isFinite(Number(numericDifficulty)) ? Number(numericDifficulty) : null,
     star: Number(rework.star),
     lnRatio: Number(summary.lnRatio ?? rework.lnRatio) || 0,
     columnCount: Number(summary.columnCount) || columnCount,
-    od: Number(summary.od),
+    od: baseOd,
+    effectiveOd,
+    odFlag: options.odFlag,
     noteCount: parsedData.columns.length,
     durationS,
     metadata: summary.metadata || {},
@@ -591,7 +610,9 @@ async function analyzeOne(osuText, options) {
       star: rework.star,
       lnRatio: summary.lnRatio ?? rework.lnRatio,
       columnCount: summary.columnCount ?? columnCount,
-      od: summary.od,
+      od: baseOd,
+      effectiveOd,
+      odFlag: options.odFlag,
       noteCount: parsedData.columns.length,
       durationS,
       lnStar,
@@ -714,10 +735,20 @@ function renderResult(result, options) {
   const metaParts = [title, artist, version, creator].filter(Boolean);
   $("resultMetaLine").textContent = metaParts.join(" · ");
 
+  const baseOd = Number(result.od);
+  const effectiveOd = result.effectiveOd == null ? NaN : Number(result.effectiveOd);
+  const hasEffectiveOd = Number.isFinite(effectiveOd);
+  const baseOdText = Number.isFinite(baseOd) && baseOd >= 0 ? baseOd.toFixed(1) : "—";
+  const odDisplay = hasEffectiveOd
+    ? (result.odFlag == null
+      ? effectiveOd.toFixed(1)
+      : `${effectiveOd.toFixed(1)}（谱面 ${baseOdText}）`)
+    : "—";
+
   const metrics = [
     ["键数", `${result.columnCount}K`],
     ["LN 占比", formatPercent(result.lnRatio)],
-    ["OD", Number.isFinite(result.od) && result.od >= 0 ? result.od.toFixed(1) : "—"],
+    ["OD", odDisplay],
     ["音符数", result.noteCount.toLocaleString("zh-CN")],
     ["时长", formatDuration(result.durationS)],
     ["输入类型", `${state.extension.toUpperCase()}${state.extension === "osu" ? "" : " → .osu"}`],
