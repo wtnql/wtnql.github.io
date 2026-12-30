@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MMA 难度估计查看器</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="bg-orb bg-orb-a"></div>
+  <div class="bg-orb bg-orb-b"></div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">osumania_map_analyser · 离线查看器</p>
+        <h1>难度估计查看器</h1>
+        <p class="subtitle">
+          选择 <code>.osu</code> / <code>.sm</code> / <code>.ssc</code> / <code>.mc</code> 谱面文件，
+          直接复用原项目的估算器，显示星数、段位难度和难度曲线。
+        </p>
+      </div>
+      <div class="top-badges">
+        <span class="badge">本地运行</span>
+        <span class="badge">不上传文件</span>
+        <span class="badge">算法代码来自原项目</span>
+        <a class="badge" href="./README.md" target="_blank" rel="noopener">查看 README</a>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="panel controls">
+        <div class="panel-head">
+          <h2>谱面文件</h2>
+          <span id="fileBadge" class="pill muted">未选择</span>
+        </div>
+
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="选择谱面文件">
+          <input id="fileInput" type="file" accept=".osu,.sm,.ssc,.mc" hidden>
+          <div class="drop-icon">＋</div>
+          <div class="drop-title">点击选择或把文件拖进来</div>
+          <div class="drop-sub">支持 .osu / .sm / .ssc / .mc</div>
+          <div id="fileName" class="file-name"></div>
+        </div>
+
+        <div class="field" id="smDifficultyField" hidden>
+          <label for="smDifficulty">Etterna 难度块（可选）</label>
+          <input id="smDifficulty" type="text" placeholder="留空使用第一个难度块">
+          <small class="field-hint">多难度 .sm / .ssc 可填难度名，例如 Hard 或 Difficulty_Hard。</small>
+        </div>
+
+        <div class="section-title">估算设置</div>
+
+        <div class="field">
+          <label for="algorithm">估算算法</label>
+          <select id="algorithm">
+            <option value="Mixed">Mixed（推荐，自动路由）</option>
+            <option value="Azusa">Azusa</option>
+            <option value="Roxy">Roxy</option>
+            <option value="Sunny">Sunny</option>
+            <option value="Polaris">Polaris</option>
+            <option value="Daniel">Daniel</option>
+            <option value="Companella">Companella</option>
+            <option value="XDC1">XDC1</option>
+            <option value="Proj7k">Proj7k</option>
+          </select>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="rate">倍速</label>
+            <input id="rate" type="number" min="0.1" max="5" step="0.01" value="1">
+          </div>
+          <div class="field">
+            <label for="odMode">OD 处理</label>
+            <select id="odMode">
+              <option value="auto">谱面原样</option>
+              <option value="HR">HR</option>
+              <option value="EZ">EZ</option>
+              <option value="custom">自定义</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field" id="customOdField" hidden>
+          <label for="customOd">自定义 OD</label>
+          <input id="customOd" type="number" min="-10" max="11" step="0.1" value="8">
+        </div>
+
+        <div class="field">
+          <label for="cvtFlag">长条转换</label>
+          <select id="cvtFlag">
+            <option value="none">不转换</option>
+            <option value="HO">HO（去长条）</option>
+            <option value="IN">IN（长条反转）</option>
+          </select>
+        </div>
+
+        <label class="check">
+          <input id="forceSunnyWindow" type="checkbox" checked>
+          <span><strong>改进 Sunny LN 估算</strong><small>用 SunnyWindow 替换最终标签的 LN 半段（对应原插件默认开启）</small></span>
+        </label>
+        <label class="check">
+          <input id="extendedEstimationRange" type="checkbox">
+          <span><strong>扩展估计范围</strong><small>仅影响 Sunny 系列，扩展段位表不保证准确度</small></span>
+        </label>
+        <label class="check">
+          <input id="enableAlwaysShowLNDifficulty" type="checkbox">
+          <span><strong>始终显示 LN 难度</strong><small>LN 占比低时也显示 LN 半段</small></span>
+        </label>
+        <label class="check">
+          <input id="withGraph" type="checkbox" checked>
+          <span><strong>绘制难度曲线</strong><small>请求估算器返回时间轴曲线</small></span>
+        </label>
+        <label class="check">
+          <input id="companion" type="checkbox" checked>
+          <span><strong>4K 时运行 Companella</strong><small>让 Mixed / Companella 走完整流程；首次需加载 ONNX 与 WASM，较慢</small></span>
+        </label>
+
+        <details class="advanced">
+          <summary>高级选项</summary>
+          <label class="check compact">
+            <input id="classicMod" type="checkbox">
+            <span><strong>Classic 星数密度</strong><small>对应稳定版 ScoreV1 的星数口径</small></span>
+          </label>
+          <label class="check compact">
+            <input id="forceSunnyReferenceHo" type="checkbox" checked>
+            <span><strong>Azusa 的 Sunny 参考强制 HO</strong><small>只影响直接选择 Azusa 的路径</small></span>
+          </label>
+          <label class="check compact">
+            <input id="enableAnalyzeLN" type="checkbox">
+            <span><strong>分析 LN 占比</strong><small>供 SunnyWindow 判定 LN 标签时使用</small></span>
+          </label>
+          <div class="grid-2">
+            <div class="field">
+              <label for="etternaVersion">Etterna 版本</label>
+              <select id="etternaVersion">
+                <option value="0.68.0-Unofficial">0.68.0-Unofficial</option>
+                <option value="0.70.0">0.70.0</option>
+                <option value="0.72.0">0.72.0</option>
+                <option value="0.72.3" selected>0.72.3</option>
+                <option value="0.74.0">0.74.0</option>
+                <option value="0.75.0">0.75.0</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="companellaEtternaVersion">Companella Etterna</label>
+              <select id="companellaEtternaVersion">
+                <option value="0.68.0-Unofficial">0.68.0-Unofficial</option>
+                <option value="0.70.0">0.70.0</option>
+                <option value="0.72.0">0.72.0</option>
+                <option value="0.72.3">0.72.3</option>
+                <option value="0.74.0" selected>0.74.0</option>
+                <option value="0.75.0">0.75.0</option>
+              </select>
+            </div>
+          </div>
+        </details>
+
+        <div class="actions">
+          <button id="analyzeButton" class="primary" type="button" disabled>重新分析</button>
+          <button id="compareButton" class="ghost" type="button" disabled>对比全部算法</button>
+        </div>
+
+        <div id="status" class="status">选择文件开始。</div>
+        <div id="errorBox" class="error-box" role="alert" hidden></div>
+      </aside>
+
+      <section class="results">
+        <div id="emptyState" class="panel empty-state">
+          <div class="empty-icon">◈</div>
+          <h2>还没有谱面</h2>
+          <p>在左侧选择或拖入一个谱面文件，结果会显示在这里。</p>
+          <p class="empty-note">所有计算都在你的浏览器本地完成，不会上传文件或结果。</p>
+        </div>
+
+        <div id="resultArea" hidden>
+          <div class="panel hero">
+            <div class="hero-top">
+              <div class="hero-main">
+                <p class="eyebrow">估计难度</p>
+                <div id="estimateLabel" class="estimate-label">—</div>
+                <div id="resultMetaLine" class="result-meta-line"></div>
+              </div>
+              <div class="hero-chips">
+                <div class="chip"><span>星数</span><strong id="starValue">—</strong></div>
+                <div class="chip"><span>数值难度</span><strong id="numericValue">—</strong></div>
+                <div class="chip"><span>实际算法</span><strong id="algorithmValue">—</strong></div>
+              </div>
+            </div>
+            <div id="metricGrid" class="metric-grid"></div>
+            <div id="warningList" class="warning-list"></div>
+          </div>
+
+          <div class="panel chart-panel">
+            <div class="panel-head">
+              <h2>难度曲线</h2>
+              <span id="graphBadge" class="pill muted">无数据</span>
+            </div>
+            <div id="chartWrap" class="chart-wrap">
+              <canvas id="graphCanvas"></canvas>
+              <div id="graphTooltip" class="graph-tooltip" hidden></div>
+              <div id="graphEmpty" class="graph-empty" hidden>当前算法没有返回难度曲线。</div>
+            </div>
+            <div class="chart-foot">曲线来自估算器内部的局部难度序列，具体含义随算法而定。</div>
+          </div>
+
+          <div class="panel compare-panel">
+            <div class="panel-head">
+              <h2>算法对比</h2>
+              <span id="compareBadge" class="pill muted">未运行</span>
+            </div>
+            <p class="note">对比不启用 SunnyWindow 与 Companella，展示各估算器的原始输出，便于看差异。</p>
+            <div class="table-wrap">
+              <table id="compareTable">
+                <thead>
+                  <tr>
+                    <th>算法</th>
+                    <th>难度标签</th>
+                    <th>星数</th>
+                    <th>数值</th>
+                    <th>实际算法</th>
+                    <th>备注</th>
+                  </tr>
+                </thead>
+                <tbody id="compareBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <details class="panel details-panel">
+            <summary>调试信息</summary>
+            <pre id="debugJson"></pre>
+          </details>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <span>算法与部分界面资源来自 osumania_map_analyser（MIT），许可文件随项目附带。</span>
+      <span>本工具只做离线展示，不代表官方成绩或排名。</span>
+    </footer>
+  </main>
+
+  <div id="fileProtocolWarning" class="file-protocol-warning" hidden>
+    本页面需要通过 HTTP 静态服务器访问；直接双击 HTML 文件时浏览器会阻止 ES 模块加载。
+    请从静态站点的目录页进入。
+  </div>
+
+  <script>
+    if (location.protocol === "file:") {
+      document.getElementById("fileProtocolWarning").hidden = false;
+    }
+  </script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
