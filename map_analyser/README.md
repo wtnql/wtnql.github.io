@@ -78,7 +78,7 @@
 - 扩展估计范围：关
 - 始终显示 LN 难度：关
 - 绘制难度曲线：开
-- 4K 时运行 Companella：开（首次使用会加载本地 WASM 与 ONNX 模型，较慢）
+- 4K 时运行 Companella：开（页面打开后会在后台预加载 ONNX 与 WASM，首次分析仍需等待预热完成）
 - Etterna 版本：`0.72.3`
 - Companella Etterna 版本：`0.74.0`
 
@@ -90,7 +90,9 @@
 - 选择 `Companella`：直接使用 ONNX 模型结果；
 - 其他键数或算法不会触发。
 
-首次运行需要加载 `vendor/mma/js/estimator/companella/` 下的 ONNX 模型和 wasm，可能稍慢。Companella 失败时会保留 Sunny 基线，并在结果里给出提示。
+首次运行需要加载 `vendor/mma/js/estimator/companella/` 下的 ONNX 模型和 wasm。为了减少第一次分析时的等待，页面打开后如果算法是 `Mixed` 或 `Companella` 且勾选了此选项，会在后台预加载模型和 ONNX Runtime；预加载完成后，选项旁会显示“模型已预加载”。
+
+预加载只预热模型，不会提前计算某张谱面的 Etterna MSD 和 Interlude 数据，这两项仍然在真正分析时计算。Companella 失败时会保留 Sunny 基线，并在结果里给出提示。
 
 ### 与插件运行方式的差异
 
@@ -127,6 +129,16 @@
 - `.mc` 和 `.sm` 转换器可以把最小样例转成 4 键 osu 谱面。
 
 当前交付目录只包含静态文件，不再包含 Node 启动脚本或本地服务器。页面布局、曲线绘制和浏览器内的 Companella 加载还没有在真实浏览器中做端到端点击验证。
+
+## 更新记录
+
+### 2026-12-30
+
+- 初始静态版：目录页、查看器、文件选择、算法模块、难度曲线、算法对比
+- 添加 README 查看入口，补充参照来源和更新日期
+- 增加 Companella 模型后台预加载：页面打开后自动预热 ONNX Runtime/WASM
+- 增加维护硬性规则：每次更新必须同步更新 README 更新日期、README 更新记录和更新指南更新记录，规则写入工作区 `AGENTS.md`
+- 移除更新记录中的 GitHub Pages 同步状态说明
 
 ## 算法来源
 

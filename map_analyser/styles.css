@@ -361,6 +361,12 @@ a.badge:hover {
   line-height: 1.35;
 }
 
+.preload-status {
+  color: var(--accent);
+  font-style: normal;
+  white-space: nowrap;
+}
+
 .check.compact {
   margin-top: 9px;
   padding-left: 3px;

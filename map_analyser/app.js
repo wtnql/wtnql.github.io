@@ -23,6 +23,8 @@ const state = {
   pendingRun: false,
   runTimer: null,
   compareBusy: false,
+  companellaPreload: "idle",
+  preloadTimer: null,
 };
 
 const graphGeometry = {
@@ -79,6 +81,10 @@ function init() {
     if (event.target === fileInput) return;
     updateConditionalFields();
     if (event.target && event.target.id === "algorithm") updateCompanellaAvailability();
+    if (event.target && (event.target.id === "algorithm" || event.target.id === "companion")) {
+      if (state.companellaPreload === "error") state.companellaPreload = "idle";
+      scheduleCompanellaPreload();
+    }
     schedule();
   });
   controls.addEventListener("input", (event) => {
@@ -106,6 +112,7 @@ function init() {
 
   updateConditionalFields();
   updateCompanellaAvailability();
+  scheduleCompanellaPreload(350);
 }
 
 function updateConditionalFields() {
@@ -122,6 +129,57 @@ function updateCompanellaAvailability() {
   companion.title = relevant
     ? "4K 谱面会运行 Companella；其他键数自动跳过"
     : "当前算法不使用 Companella";
+}
+
+function setCompanellaPreloadStatus(text) {
+  const status = $("companellaPreloadStatus");
+  if (!status) return;
+  status.textContent = text;
+  status.hidden = !text;
+}
+
+function scheduleCompanellaPreload(delay = 300) {
+  if (state.preloadTimer) clearTimeout(state.preloadTimer);
+  state.preloadTimer = setTimeout(() => {
+    state.preloadTimer = null;
+    preloadCompanellaModel();
+  }, delay);
+}
+
+async function preloadCompanellaModel() {
+  if (state.companellaPreload === "loading" || state.companellaPreload === "done") return;
+
+  const algorithm = $("algorithm").value;
+  const companion = $("companion");
+  if (!companion || companion.disabled || !companion.checked) return;
+  if (algorithm !== "Mixed" && algorithm !== "Companella") return;
+
+  state.companellaPreload = "loading";
+  setCompanellaPreloadStatus(" · 模型预加载中…");
+  try {
+    // 用有限数值触发一次轻量推理，让 ONNX Runtime、WASM 和模型会话提前完成初始化。
+    // 这次推理的结果不参与任何估算，只用于预热缓存。
+    await classifyCompanellaDifficulty({
+      msdValues: {
+        Overall: 1,
+        Stream: 1,
+        Jumpstream: 1,
+        Handstream: 1,
+        Stamina: 1,
+        JackSpeed: 1,
+        Chordjack: 1,
+        Technical: 1,
+      },
+      interludeStar: 1,
+      sunnyStar: 1,
+    });
+    state.companellaPreload = "done";
+    setCompanellaPreloadStatus(" · 模型已预加载");
+  } catch (error) {
+    state.companellaPreload = "error";
+    setCompanellaPreloadStatus(" · 预加载失败");
+    console.warn("Companella preload failed:", error);
+  }
 }
 
 function getExtension(name) {
