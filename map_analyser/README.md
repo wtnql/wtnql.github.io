@@ -110,6 +110,7 @@
 ├─ viewer.html           查看器页面
 ├─ styles.css            样式
 ├─ app.js                文件读取、转换、估算与渲染
+├─ 更新指南.md           后续维护、测试和 GitHub Pages 同步说明
 ├─ vendor/mma/           从 osumania_map_analyser 复制的算法模块
 │  ├─ js/                估算器、解析器、区间表、WASM/ONNX 资源
 │  ├─ config.js          原项目配置（部分模块依赖）
@@ -134,3 +135,7 @@
 <https://github.com/LeoBlackMT/osumania_map_analyser>
 
 原项目采用 MIT License，许可文件位于 `vendor/mma/LICENSE`。
+
+## 维护
+
+更新步骤、测试清单和 GitHub Pages 同步方法见 [更新指南.md](./更新指南.md)。
